@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Monza F1 Interactive Track</title>
+    <style>
+        body {
+            background-color: #0b0e14;
+            color: #ffffff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        h1 { margin-bottom: 5px; color: #e10600; }
+        p { color: #888; margin-top: 0; }
+        #canvas-container {
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid #222;
+        }
+        canvas { background: #12161f; display: block; }
+        .dashboard {
+            margin-top: 15px;
+            display: flex;
+            gap: 20px;
+            background: #181d28;
+            padding: 15px 30px;
+            border-radius: 8px;
+            border: 1px solid #2a3245;
+        }
+        .stat-box { text-align: center; }
+        .stat-value { font-size: 24px; font-weight: bold; color: #00ffcc; }
+        .stat-label { font-size: 12px; color: #aaa; text-transform: uppercase; }
+    </style>
+</head>
+<body>
+
+    <h1>Autodromo Nazionale Monza</h1>
+    <p>Интерактивный трекер телеметрии Formula 1</p>
+
+    <div id="canvas-container">
+        <canvas id="monzaCanvas" width="800" height="500"></canvas>
+    </div>
+
+    <div class="dashboard">
+        <div class="stat-box">
+            <div class="stat-value" id="speed">0 км/ч</div>
+            <div class="stat-label">Скорость</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-value" id="gear">8</div>
+            <div class="stat-label">Передача</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-value" style="color: #e10600;" id="corner">Прямая</div>
+            <div class="stat-label">Текущий участок</div>
+        </div>
+    </div>
+
+<script>
+const canvas = document.getElementById('monzaCanvas');
+const ctx = canvas.getContext('2d');
+
+const trackPoints = [
+    {x: 150, y: 420, speed: 340, corner: "Главная прямая (Rettifilo)"},
+    {x: 450, y: 420, speed: 350, corner: "Главная прямая"},
+    {x: 550, y: 420, speed: 85,  corner: "Variante del Rettifilo (T1-T2)"},
+    {x: 620, y: 380, speed: 220, corner: "Curva Grande (T3)"},
+    {x: 680, y: 280, speed: 310, corner: "Прямая к Lesmo"},
+    {x: 690, y: 200, speed: 160, corner: "Variante della Roggia (T4-T5)"},
+    {x: 630, y: 150, speed: 210, corner: "Lesmo 1 (T6)"},
+    {x: 550, y: 130, speed: 180, corner: "Lesmo 2 (T7)"},
+    {x: 420, y: 120, speed: 330, corner: "Прямая Serraglio"},
+    {x: 280, y: 120, speed: 160, corner: "Variante Ascari (T8-T10)"},
+    {x: 180, y: 160, speed: 290, corner: "Прямая к Parabolica"},
+    {x: 100, y: 260, speed: 190, corner: "Curva Parabolica (T11)"},
+    {x: 100, y: 380, speed: 270, corner: "Выход из Parabolica"}
+];
+
+let progress = 0;
+
+function interpolate(p1, p2, factor) {
+    return {
+        x: p1.x + (p2.x - p1.x) * factor,
+        y: p1.y + (p2.y - p1.y) * factor,
+        speed: Math.round(p1.speed + (p2.speed - p1.speed) * factor),
+        corner: p1.corner
+    };
+}
+
+function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    ctx.beginPath();
+    ctx.strokeStyle = '#2a3245';
+    ctx.lineWidth = 14;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    for (let i = 0; i < trackPoints.length; i++) {
+        if (i === 0) ctx.moveTo(trackPoints[i].x, trackPoints[i].y);
+        else ctx.lineTo(trackPoints[i].x, trackPoints[i].y);
+    }
+    ctx.closePath();
+    ctx.stroke();
+
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#e10600';
+    ctx.stroke();
+
+    const currentIndex = Math.floor(progress);
+    const nextIndex = (currentIndex + 1) % trackPoints.length;
+    const factor = progress - currentIndex;
+
+    const currentPos = interpolate(trackPoints[currentIndex], trackPoints[nextIndex], factor);
+
+    ctx.beginPath();
+    ctx.arc(currentPos.x, currentPos.y, 7, 0, Math.PI * 2);
+    ctx.fillStyle = '#00ffcc';
+    ctx.shadowBlur = 15;
+    ctx.shadowColor = '#00ffcc';
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    document.getElementById('speed').innerText = currentPos.speed + ' км/ч';
+    document.getElementById('corner').innerText = currentPos.corner;
+    document.getElementById('gear').innerText = currentPos.speed > 280 ? '8' : currentPos.speed > 200 ? '6' : '3';
+
+    progress += 0.015;
+    if (progress >= trackPoints.length) progress = 0;
+
+    requestAnimationFrame(animate);
+}
+
+animate();
+</script>
+</body>
+</html>
